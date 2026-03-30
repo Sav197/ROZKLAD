@@ -1,0 +1,207 @@
+import javax.swing.*;
+import java.awt.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class ScheduleApp extends JFrame {
+
+    private List<Lesson> allLessons;
+    private JTextArea displayArea;
+    private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+    // Клас для зберігання заняття
+    static class Lesson {
+        LocalDate date;
+        String dateStr;
+        String dayOfWeek;
+        String time;
+        String type;
+        String subject;
+        String group;
+
+        public Lesson(String dateStr, String dayOfWeek, String time, String type, String subject, String group) {
+            this.dateStr = dateStr;
+            this.date = LocalDate.parse(dateStr, DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+            this.dayOfWeek = dayOfWeek;
+            this.time = time;
+            this.type = type;
+            this.subject = subject;
+            this.group = group;
+        }
+
+        @Override
+        public String toString() {
+            return String.format("[%s | %s] %s\nТип: %s\nДисципліна: %s\nГрупа: %s\n",
+                    dateStr, dayOfWeek, time, type, subject, group);
+        }
+    }
+
+    public ScheduleApp() {
+        // Налаштування головного вікна
+        setTitle("Мій Розклад (ОДАУ)");
+        setSize(600, 500);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null); // Центрування по екрану
+        setLayout(new BorderLayout(10, 10));
+
+        // Ініціалізація даних
+        initData();
+
+        // Створення інтерфейсу
+        setupUI();
+        
+        // При старті показуємо розклад на сьогодні
+        showScheduleForDate(LocalDate.now(), "Розклад на СЬОГОДНІ");
+    }
+
+    private void setupUI() {
+        // Верхня панель з інформацією
+        JPanel headerPanel = new JPanel();
+        headerPanel.setBackground(new Color(41, 128, 185));
+        JLabel headerLabel = new JLabel("Віртуальний розклад викладача (Онлайн)");
+        headerLabel.setForeground(Color.WHITE);
+        headerLabel.setFont(new Font("SansSerif", Font.BOLD, 18));
+        headerPanel.add(headerLabel);
+        add(headerPanel, BorderLayout.NORTH);
+
+        // Центральна панель для тексту
+        displayArea = new JTextArea();
+        displayArea.setFont(new Font("Monospaced", Font.PLAIN, 14));
+        displayArea.setEditable(false);
+        displayArea.setMargin(new Insets(10, 10, 10, 10));
+        JScrollPane scrollPane = new JScrollPane(displayArea);
+        add(scrollPane, BorderLayout.CENTER);
+
+        // Нижня панель з кнопками
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
+        
+        JButton btnToday = new JButton("Сьогодні");
+        JButton btnTomorrow = new JButton("Завтра");
+        JButton btnAll = new JButton("Увесь розклад");
+
+        // Стилізація кнопок
+        Font btnFont = new Font("SansSerif", Font.BOLD, 14);
+        btnToday.setFont(btnFont);
+        btnTomorrow.setFont(btnFont);
+        btnAll.setFont(btnFont);
+
+        // Дії для кнопок
+        btnToday.addActionListener(e -> showScheduleForDate(LocalDate.now(), "Розклад на СЬОГОДНІ"));
+        btnTomorrow.addActionListener(e -> showScheduleForDate(LocalDate.now().plusDays(1), "Розклад на ЗАВТРА"));
+        btnAll.addActionListener(e -> showAllSchedule());
+
+        buttonPanel.add(btnToday);
+        buttonPanel.add(btnTomorrow);
+        buttonPanel.add(btnAll);
+        
+        add(buttonPanel, BorderLayout.SOUTH);
+    }
+
+    // Метод для показу розкладу на конкретну дату
+    private void showScheduleForDate(LocalDate targetDate, String title) {
+        String formattedDate = targetDate.format(formatter);
+        StringBuilder sb = new StringBuilder();
+        sb.append("=========================================\n");
+        sb.append("   ").append(title).append(" (").append(formattedDate).append(")\n");
+        sb.append("=========================================\n\n");
+
+        List<Lesson> filtered = allLessons.stream()
+                .filter(l -> l.date.equals(targetDate))
+                .collect(Collectors.toList());
+
+        if (filtered.isEmpty()) {
+            sb.append("🎉 На цей день занять не заплановано! Можна відпочити.\n");
+        } else {
+            for (Lesson l : filtered) {
+                sb.append(l.toString()).append("-----------------------------------------\n");
+            }
+        }
+        displayArea.setText(sb.toString());
+        displayArea.setCaretPosition(0); // Прокрутка на початок
+    }
+
+    // Метод для показу всього розкладу
+    private void showAllSchedule() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("=========================================\n");
+        sb.append("          ПОВНИЙ РОЗКЛАД ЗАНЯТЬ          \n");
+        sb.append("=========================================\n\n");
+
+        for (Lesson l : allLessons) {
+            sb.append(l.toString()).append("-----------------------------------------\n");
+        }
+        displayArea.setText(sb.toString());
+        displayArea.setCaretPosition(0);
+    }
+
+    private void initData() {
+        allLessons = new ArrayList<>();
+        // Березень
+        allLessons.add(new Lesson("11.03.2026", "СЕРЕДА", "11:15 - 12:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("11.03.2026", "СЕРЕДА", "12:50 - 14:10", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("12.03.2026", "ЧЕТВЕР", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("12.03.2026", "ЧЕТВЕР", "09:45 - 11:05", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("13.03.2026", "П'ЯТНИЦЯ", "12:50 - 14:10", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("16.03.2026", "ПОНЕДІЛОК", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("16.03.2026", "ПОНЕДІЛОК", "09:45 - 11:05", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("16.03.2026", "ПОНЕДІЛОК", "11:15 - 12:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("19.03.2026", "ЧЕТВЕР", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("19.03.2026", "ЧЕТВЕР", "11:15 - 12:35", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("19.03.2026", "ЧЕТВЕР", "12:50 - 14:10", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("23.03.2026", "ПОНЕДІЛОК", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("23.03.2026", "ПОНЕДІЛОК", "09:45 - 11:05", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("23.03.2026", "ПОНЕДІЛОК", "11:15 - 12:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("25.03.2026", "СЕРЕДА", "11:15 - 12:35", "Лекція", "Електропривід машин та електротехнології", "бак-208-3к-1гр, ба-208-3к-2гр"));
+        allLessons.add(new Lesson("26.03.2026", "ЧЕТВЕР", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("26.03.2026", "ЧЕТВЕР", "11:15 - 12:35", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("26.03.2026", "ЧЕТВЕР", "12:50 - 14:10", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("30.03.2026", "ПОНЕДІЛОК", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("30.03.2026", "ПОНЕДІЛОК", "09:45 - 11:05", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("30.03.2026", "ПОНЕДІЛОК", "11:15 - 12:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+
+        // Квітень
+        allLessons.add(new Lesson("02.04.2026", "ЧЕТВЕР", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("02.04.2026", "ЧЕТВЕР", "11:15 - 12:35", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("02.04.2026", "ЧЕТВЕР", "12:50 - 14:10", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("06.04.2026", "ПОНЕДІЛОК", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("06.04.2026", "ПОНЕДІЛОК", "09:45 - 11:05", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("06.04.2026", "ПОНЕДІЛОК", "11:15 - 12:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("06.04.2026", "ПОНЕДІЛОК", "14:20 - 15:40", "Лекція", "Теплотехніка та гідравлика", "бак-заочна -208-3к ск.т"));
+        allLessons.add(new Lesson("06.04.2026", "ПОНЕДІЛОК", "16:00 - 17:20", "Лекція", "Теплотехніка та гідравлика", "бак-заочна -208-3к ск.т"));
+        allLessons.add(new Lesson("07.04.2026", "ВІВТОРОК", "08:15 - 09:35", "Лекція", "Теплотехніка та гідравлика", "бак-заочна -208-3к ск.т"));
+        allLessons.add(new Lesson("07.04.2026", "ВІВТОРОК", "09:45 - 11:05", "Лекція", "Теплотехніка та гідравлика", "бак-заочна -208-3к ск.т"));
+        allLessons.add(new Lesson("08.04.2026", "СЕРЕДА", "09:45 - 11:05", "Лекція", "Теплотехніка та гідравлика", "бак-заочна -208-3к ск.т"));
+        allLessons.add(new Lesson("08.04.2026", "СЕРЕДА", "11:15 - 12:35", "Лекція", "Електропривід машин", "бак-208-3к-1гр, бак-208-3к-2гр"));
+        allLessons.add(new Lesson("09.04.2026", "ЧЕТВЕР", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("09.04.2026", "ЧЕТВЕР", "09:45 - 11:05", "Практичне", "Теплотехніка та гідравлика", "бак-заочна -208-3к ск.т"));
+        allLessons.add(new Lesson("09.04.2026", "ЧЕТВЕР", "11:15 - 12:35", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("09.04.2026", "ЧЕТВЕР", "12:50 - 14:10", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("13.04.2026", "ПОНЕДІЛОК", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("13.04.2026", "ПОНЕДІЛОК", "09:45 - 11:05", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("13.04.2026", "ПОНЕДІЛОК", "11:15 - 12:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("13.04.2026", "ПОНЕДІЛОК", "14:20 - 15:40", "Практичне", "Теплотехніка та гідравлика", "бак-заочна -208-3к ск.т"));
+        allLessons.add(new Lesson("14.04.2026", "ВІВТОРОК", "09:45 - 11:05", "Практичне", "Теплотехніка та гідравлика", "бак-заочна -208-3к ск.т"));
+        allLessons.add(new Lesson("16.04.2026", "ЧЕТВЕР", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("16.04.2026", "ЧЕТВЕР", "09:45 - 11:05", "ЗАЛІК", "Теплотехніка та гідравлика", "бак-заочна -208-3к ск.т"));
+        allLessons.add(new Lesson("16.04.2026", "ЧЕТВЕР", "11:15 - 12:35", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("16.04.2026", "ЧЕТВЕР", "12:50 - 14:10", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("20.04.2026", "ПОНЕДІЛОК", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+        allLessons.add(new Lesson("20.04.2026", "ПОНЕДІЛОК", "09:45 - 11:05", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("20.04.2026", "ПОНЕДІЛОК", "11:15 - 12:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("22.04.2026", "СЕРЕДА", "11:15 - 12:35", "Лекція", "Електропривід машин", "бак-208-3к-1гр, бак-208-3к-2гр"));
+        allLessons.add(new Lesson("23.04.2026", "ЧЕТВЕР", "08:15 - 09:35", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-1гр"));
+        allLessons.add(new Lesson("23.04.2026", "ЧЕТВЕР", "11:15 - 12:35", "Практичне", "Теплотехніка та гідравлика", "бак-208-3к ск.т"));
+        allLessons.add(new Lesson("23.04.2026", "ЧЕТВЕР", "12:50 - 14:10", "Практичне", "Автоматика та мехатроніка", "бак-208-4к-2гр"));
+    }
+
+    public static void main(String[] args) {
+        // Запуск графічного інтерфейсу у правильному потоці
+        SwingUtilities.invokeLater(() -> {
+            ScheduleApp app = new ScheduleApp();
+            app.setVisible(true);
+        });
+    }
+}
